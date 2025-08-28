@@ -27,7 +27,7 @@ BLACK = (0,0,0)
 BLOCK_SIZE = 20 # size of each block in the snake, this is the size of each segment of the snake and also the size of the food
 # BLOCK_SIZE is used to determine the size of the snake segments and the food, it is also used to calculate the position of the snake and food in 
 # the game window
-SPEED = 9
+SPEED = 40 # speed of the game, this is the number of frames per second, higher value means faster game
 
 class SnakeGame: # This class encapsulates the game logic and state
     

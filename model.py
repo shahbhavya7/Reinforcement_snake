@@ -37,34 +37,37 @@ class QTrainer: # class to train the Q-learning model for the snake game, Q-lear
         next_state = torch.tensor(next_state, dtype=torch.float) # convert next_state to a torch tensor of type float
         action = torch.tensor(action, dtype=torch.long) # convert action to a torch tensor of type long (integer)
         reward = torch.tensor(reward, dtype=torch.float) # convert reward to a torch tensor of type float
-        # (n, x)
+        # (n, x) n: number of samples in the batch, x: number of features in each sample
+        # (1, x) if only one sample is passed then add an extra dimension to make it a batch of one sample
 
-        if len(state.shape) == 1: # if state is a single sample, i.e. has only one dimension 
+        if len(state.shape) == 1: # if state is a single sample, i.e. has only one dimension then add an extra dimension to make it a batch of one sample 
             # (1, x)
-            state = torch.unsqueeze(state, 0)
-            next_state = torch.unsqueeze(next_state, 0)
+            state = torch.unsqueeze(state, 0) # add an extra dimension at the 0th position of the state tensor
+            next_state = torch.unsqueeze(next_state, 0) # add an extra dimension at the 0th position of the next_state tensor
             action = torch.unsqueeze(action, 0)
             reward = torch.unsqueeze(reward, 0)
-            done = (done, )
+            done = (done, ) # convert done to a tuple as now it has only one value
 
         # 1: predicted Q values with current state
-        pred = self.model(state)
+        pred = self.model(state) # get the predicted Q values for the current state
 
-        target = pred.clone()
-        for idx in range(len(done)):
-            Q_new = reward[idx]
-            if not done[idx]:
+        # 2: Q_new = r + y * max(next_predicted Q value) , this is called the Bellman Equation
+        target = pred.clone() # clone the predicted Q values to use as target Q values
+        for idx in range(len(done)):  # for each sample in the batch
+            Q_new = reward[idx] # it means if done is True, then there is no future reward to consider i.e. if the game is over, only the immediate reward 
+            # matters as the game has ended and there are no future states to consider
+            if not done[idx]: # if the game is not over, then consider future rewards when calculating the target Q value
                 Q_new = reward[idx] + self.gamma * torch.max(self.model(next_state[idx]))
 
-            target[idx][torch.argmax(action[idx]).item()] = Q_new
+            target[idx][torch.argmax(action[idx]).item()] = Q_new # update the target Q value for the action taken to the new Q value calculated using the Bellman equation
     
         # 2: Q_new = r + y * max(next_predicted Q value) -> only do this if not done
         # pred.clone()
         # preds[argmax(action)] = Q_new
-        self.optimizer.zero_grad()
-        loss = self.criterion(target, pred)
-        loss.backward()
+        self.optimizer.zero_grad() # clear the gradients of the optimizer , it is needed because by default, gradients are accumulated in PyTorch
+        loss = self.criterion(target, pred) # calculate the loss between the target and predicted Q values 
+        loss.backward() # backpropagate the loss to calculate the gradients
 
-        self.optimizer.step()
+        self.optimizer.step() # update the weights of the model using the optimizer
 
 
